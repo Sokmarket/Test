@@ -53,8 +53,16 @@ class AgentService : Service() {
                 }
                 request("POST", "/api/devices/$deviceId/heartbeat", heartbeat)
 
-                request("POST", "/api/devices/$deviceId/metrics", metrics())
-                request("POST", "/api/devices/$deviceId/system", systemInfo())
+                try {
+                    request("POST", "/api/devices/$deviceId/metrics", metrics())
+                } catch (_: Exception) {
+                    // Metrics hatası komut kuyruğunu durdurmasın.
+                }
+                try {
+                    request("POST", "/api/devices/$deviceId/system", systemInfo())
+                } catch (_: Exception) {
+                    // Sistem verisi hatası komut kuyruğunu durdurmasın.
+                }
                 val response = request("GET", "/api/devices/$deviceId/commands/next", null)
                 val command = response?.optJSONObject("command")
                 if (command != null && command.has("id")) executeCommand(command)
@@ -78,11 +86,18 @@ class AgentService : Service() {
 
     private fun metrics() = JSONObject().apply {
         val bm = getSystemService(BATTERY_SERVICE) as android.os.BatteryManager
-        put("battery_level", bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY))
-        put("battery", bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY))
-        put("manufacturer", Build.MANUFACTURER)
-        put("model", Build.MODEL)
-        put("android", Build.VERSION.RELEASE)
+        val level = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+
+        put("battery", JSONObject()
+            .put("percentage", level)
+            .put("status", "unknown"))
+
+        put("wifi", JSONObject())
+
+        put("device_info", JSONObject()
+            .put("model", Build.MODEL)
+            .put("manufacturer", Build.MANUFACTURER)
+            .put("android_version", Build.VERSION.RELEASE))
     }
 
     private fun systemInfo() = JSONObject().apply {
