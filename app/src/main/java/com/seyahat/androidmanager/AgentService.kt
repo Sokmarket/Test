@@ -46,6 +46,13 @@ class AgentService : Service() {
             try {
                 val info = deviceInfo()
                 request("POST", "/api/devices/register", info)
+
+                val heartbeat = JSONObject().apply {
+                    put("model", Build.MODEL)
+                    put("android_version", Build.VERSION.RELEASE)
+                }
+                request("POST", "/api/devices/$deviceId/heartbeat", heartbeat)
+
                 request("POST", "/api/devices/$deviceId/metrics", metrics())
                 request("POST", "/api/devices/$deviceId/system", systemInfo())
                 val command = request("GET", "/api/devices/$deviceId/commands/next", null)
@@ -60,8 +67,10 @@ class AgentService : Service() {
 
     private fun deviceInfo() = JSONObject().apply {
         put("device_id", deviceId)
+        put("name", "${Build.MANUFACTURER} ${Build.MODEL}")
         put("model", Build.MODEL)
         put("manufacturer", Build.MANUFACTURER)
+        put("android_version", Build.VERSION.RELEASE)
         put("android", Build.VERSION.RELEASE)
         put("platform", "Android")
     }
