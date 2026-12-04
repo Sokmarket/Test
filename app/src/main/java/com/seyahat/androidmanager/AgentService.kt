@@ -55,7 +55,8 @@ class AgentService : Service() {
 
                 request("POST", "/api/devices/$deviceId/metrics", metrics())
                 request("POST", "/api/devices/$deviceId/system", systemInfo())
-                val command = request("GET", "/api/devices/$deviceId/commands/next", null)
+                val response = request("GET", "/api/devices/$deviceId/commands/next", null)
+                val command = response?.optJSONObject("command")
                 if (command != null && command.has("id")) executeCommand(command)
                 updateNotification("Panele bağlı · ${info.optString("model")}")
             } catch (e: Exception) {
