@@ -132,6 +132,31 @@ class AgentService : Service() {
                     Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, (cur+delta).coerceIn(10,255))
                     output = "Parlaklık değiştirildi"; ok = true
                 }
+                
+                "apps_list" -> {
+                    val apps = packageManager.getInstalledApplications(0)
+                    val arr = org.json.JSONArray()
+                    for (app in apps) {
+                        val item = org.json.JSONObject()
+                        item.put("package", app.packageName)
+                        item.put("name", packageManager.getApplicationLabel(app).toString())
+                        arr.put(item)
+                    }
+                    output = arr.toString()
+                    ok = true
+                }
+                "device_owner_status" -> {
+                    val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE)
+                        as android.app.admin.DevicePolicyManager
+                    output = org.json.JSONObject()
+                        .put("is_device_owner", dpm.isDeviceOwnerApp(packageName))
+                        .put("package", packageName)
+                        .put("android_version", Build.VERSION.RELEASE)
+                        .put("note", "Device Owner yetkisi ayrıca yapılandırılmalıdır")
+                        .toString()
+                    ok = true
+                }
+
                 "youtube_open" -> {
                     val launch = packageManager.getLaunchIntentForPackage("com.google.android.youtube")
                         ?: throw IllegalStateException("YouTube bulunamadı")
